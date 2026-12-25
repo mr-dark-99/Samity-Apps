@@ -1,0 +1,827 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Screen</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@100..900&family=Poppins:wght@100..900&family=Fira+Code:wght@300..700&family=Plus+Jakarta+Sans:wght@200;300;400;500;600;700;800&display=swap" rel="stylesheet" />
+    <link id="theme-fonts" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet" />
+    <script src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <script src="https://code.iconify.design/iconify-icon/3.0.0/iconify-icon.min.js"></script>
+    <style type="text/tailwindcss">
+      @import "tailwindcss";
+      @theme inline {
+        --color-background: var(--background);
+        --color-foreground: var(--foreground);
+        --color-primary: var(--primary);
+        --color-primary-foreground: var(--primary-foreground);
+        --color-secondary: var(--secondary);
+        --color-secondary-foreground: var(--secondary-foreground);
+        --color-tertiary: var(--tertiary);
+        --color-tertiary-foreground: var(--tertiary-foreground);
+        --color-muted: var(--muted);
+        --color-muted-foreground: var(--muted-foreground);
+        --color-accent: var(--accent);
+        --color-accent-foreground: var(--accent-foreground);
+        --color-destructive: var(--destructive);
+        --color-destructive-foreground: var(--destructive-foreground);
+        --color-card: var(--card);
+        --color-card-foreground: var(--card-foreground);
+        --color-popover: var(--popover);
+        --color-popover-foreground: var(--popover-foreground);
+        --color-border: var(--border);
+        --color-input: var(--input);
+        --color-ring: var(--ring);
+        --radius-sm: calc(var(--radius) - 4px);
+        --radius-md: calc(var(--radius) - 2px);
+        --radius-lg: var(--radius);
+        --font-family-sans: var(--font-sans);
+        --font-family-heading: var(--font-heading);
+        --font-family-mono: var(--font-mono);
+        /* Tailwind v4's font namespace is --font-*, NOT --font-family-*.
+         *
+         * Without this line the font-heading utility does not exist at all,
+         * so every h1–h6 the design prompt mandates (font-heading) silently
+         * inherited the body's font-sans. A user could set --font-heading a
+         * dozen times, watch the tool report success, and never see the
+         * typeface change — the "font applied but not reflected" report.
+         *
+         * font-sans and font-mono are Tailwind built-ins and already read
+         * :root, which is why only headings were broken. The fallback chain
+         * keeps themes that never set a heading font rendering the body face
+         * instead of nothing. */
+        --font-heading: var(--font-heading, var(--font-sans, ui-sans-serif, system-ui, sans-serif));
+      }
+
+      /* Every filled surface carries its own text colour.
+       *
+       * Without this, <div class="bg-accent"> inherits --foreground from
+       * <html> — a colour chosen to contrast the PAGE, not the accent fill. On
+       * a dark theme with a bright accent that renders near-white text on
+       * near-white (or near-black on near-black): the invisible text users
+       * report. Pairing each fill with its own foreground makes the readable
+       * result the default instead of something the model has to remember.
+       *
+       * These sit in @layer base deliberately. Any explicit text-* utility is
+       * in @layer utilities and therefore still wins, so an intentional colour
+       * choice is never overridden. The neutral surfaces (background, muted)
+       * are left out: --foreground is already guaranteed readable on those, and
+       * forcing --muted-foreground would wash out headings in muted panels.
+       */
+      @layer base {
+        .bg-card { color: var(--card-foreground); }
+        .bg-popover { color: var(--popover-foreground, var(--card-foreground)); }
+        .bg-primary { color: var(--primary-foreground); }
+        .bg-secondary { color: var(--secondary-foreground); }
+        .bg-accent { color: var(--accent-foreground, var(--foreground)); }
+        .bg-tertiary { color: var(--tertiary-foreground, var(--primary-foreground)); }
+        .bg-destructive { color: var(--destructive-foreground, var(--primary-foreground)); }
+      }
+      :root {
+        --background: #ffffff;
+        --foreground: #212529;
+        --primary: #e0b23a;
+        --primary-foreground: #111111;
+        --secondary: #f2f2f2;
+        --secondary-foreground: #212529;
+        --tertiary: #0b6b3f;
+        --muted: #f2f2f2;
+        --muted-foreground: #6D6F71;
+        --accent: #0b6b3f;
+        --destructive: #ef4444;
+        --card: #f8f9fa;
+        --card-foreground: #212529;
+        --border: #e7ece9;
+        --input: #e7ece9;
+        --ring: #e0b23a;
+        --radius: 13px;
+        --font-sans: Inter, sans-serif;
+        --font-heading: Inter, sans-serif;
+        --font-mono: JetBrains Mono, monospace;
+        --shadow-offset-x: 0;
+        --shadow-offset-y: 10;
+        --shadow-blur: 30;
+        --shadow-spread: -8;
+        --shadow-color: rgba(15, 23, 42, 0.12);
+        --accent-foreground: #D1D6DB;
+        --tertiary-foreground: #D1D6DB;
+        --destructive-foreground: #191D21;
+        --primary-text: #976B00;
+        --secondary-text: #737372;
+        --tertiary-text: #0B6B3F;
+        --accent-text: #0B6B3F;
+        --destructive-text: #DA2D33;
+        }
+    </style>
+    <style>
+      .brand-gradient { background-image: linear-gradient(135deg, var(--primary), var(--accent)); }
+      .shadow-theme {
+        box-shadow:
+          calc(var(--shadow-offset-x, 0) * 1px) calc(var(--shadow-offset-y, 10) * 1px)
+          calc(var(--shadow-blur, 30) * 1px) calc(var(--shadow-spread, -8) * 1px)
+          var(--shadow-color, rgba(15, 23, 42, 0.12));
+      }
+
+      /* Brand colours used as TEXT resolve to a legibility-adjusted variant.
+       *
+       * --primary and friends are tuned to look right as FILLS; painted as text
+       * on the page they are routinely too light — a #16A34A "+8.4%" on a white
+       * card measures 3.3:1. The --*-text tokens are the same hue and chroma
+       * with lightness nudged just far enough to clear AA on the page and card
+       * surfaces, so fills keep the exact brand colour while text becomes
+       * readable.
+       *
+       * This block is intentionally UNLAYERED: unlayered declarations outrank
+       * every cascade layer, so these beat Tailwind's own text-* utilities. The
+       * var() fallbacks leave documents that predate the derived tokens
+       * rendering exactly as before.
+       */
+      .text-primary { color: var(--primary-text, var(--primary)); }
+      .text-secondary { color: var(--secondary-text, var(--secondary)); }
+      .text-tertiary { color: var(--tertiary-text, var(--tertiary)); }
+      .text-accent { color: var(--accent-text, var(--accent)); }
+      .text-destructive { color: var(--destructive-text, var(--destructive)); }
+    </style>
+  </head>
+  <body>
+<div class="min-h-screen w-full bg-background flex flex-col relative">
+<nav class="w-full h-[71px] bg-background text-primary-foreground">
+  <div class="mx-auto flex h-full max-w-[1296px] items-center px-0 py-2">
+    <a href="https://samityhisab.com/" class="flex shrink-0 items-center font-bold text-primary">
+      <img src="https://samityhisab.com/assets/brand/logo.png?v=1797668777" alt="সমিতি হিসাব (Samity Hisab)" class="h-[46px] w-auto">
+    </a>
+
+    <button type="button" aria-label="Menu" class="ml-auto inline-flex items-center justify-center rounded-md border border-border p-2 lg:hidden">
+      <iconify-icon icon="lucide:menu" class="text-xl"></iconify-icon>
+    </button>
+
+    <div class="ml-auto hidden h-full items-center lg:flex">
+      <ul class="flex h-full items-center gap-1">
+        <li>
+          <a href="https://samityhisab.com/#features" class="inline-flex px-2 py-2 text-[16px] leading-5 whitespace-nowrap">ফিচার</a>
+        </li>
+        <li>
+          <a href="https://samityhisab.com/#modules" class="inline-flex px-2 py-2 text-[16px] leading-5 whitespace-nowrap">মডিউল</a>
+        </li>
+        <li>
+          <a href="https://samityhisab.com/#pricing" class="inline-flex px-2 py-2 text-[16px] leading-5 whitespace-nowrap">প্যাকেজ ও দাম</a>
+        </li>
+        <li>
+          <a href="https://samityhisab.com/#faq" class="inline-flex px-2 py-2 text-[16px] leading-5 whitespace-nowrap">প্রশ্নোত্তর</a>
+        </li>
+        <li>
+          <a href="https://samityhisab.com/blog" class="inline-flex px-2 py-2 text-[16px] leading-5 whitespace-nowrap">ব্লগ</a>
+        </li>
+        <li>
+          <a href="https://samityhisab.com/#contact" class="inline-flex px-2 py-2 text-[16px] leading-5 whitespace-nowrap">যোগাযোগ</a>
+        </li>
+        <li class="ml-2">
+          <div role="group" aria-label="ভাষা" class="flex overflow-hidden rounded border border-primary text-[14px] leading-4">
+            <a href="https://samityhisab.com/lang/bn" class="bg-primary px-2.5 py-[7px] text-primary-foreground">বাংলা</a>
+            <a href="https://samityhisab.com/lang/en" class="border-l border-primary px-2.5 py-[7px] text-foreground">English</a>
+          </div>
+        </li>
+        <li class="ml-2">
+          <a href="https://samityhisab.com/login" class="inline-flex rounded border border-primary px-3 py-[7px] text-[14px] leading-4 whitespace-nowrap text-foreground">লগইন</a>
+        </li>
+        <li class="ml-1">
+          <a href="https://samityhisab.com/signup" class="inline-flex rounded bg-primary px-3 py-[7px] text-[14px] leading-4 whitespace-nowrap text-primary-foreground">রেজিস্ট্রেশন করুন</a>
+        </li>
+      </ul>
+    </div>
+  </div>
+</nav>
+<section class="bg-background text-primary-foreground py-9 text-center">
+  <div class="mx-auto flex h-60 max-w-none flex-col items-center justify-center rounded-xl border border-accent bg-primary px-6 shadow-sm">
+    <div class="rounded-xl bg-accent px-8 py-2 text-2xl font-bold text-primary">🎁 ৭ দিন ফ্রি</div>
+    <div class="mt-4 text-3xl font-bold leading-tight">প্রথম ৭ দিন সম্পূর্ণ ফ্রি ব্যবহার করুন</div>
+    <div class="mt-4 max-w-4xl text-base text-primary-foreground/90">কোনো টাকা বা পেমেন্ট লাগবে না, সব ফিচার চালু থাকবে। পছন্দ হলে মেয়াদ শেষে নিচের যেকোনো প্যাকেজ নিন।</div>
+    <a href="https://samityhisab.com/signup" class="mt-6 rounded-lg bg-accent px-14 py-3 text-lg font-bold text-primary shadow-sm">এখনই ফ্রি শুরু করুন</a>
+  </div>
+</section>
+<section class="bg-background text-primary-foreground block h-[457px] overflow-hidden">
+  <div class="mx-auto max-w-2xl">
+    <span class="mb-3 inline-block rounded-full bg-muted px-3 py-2 text-sm font-semibold text-foreground">Samity Hisab · সমিতি ও এনজিওর জন্য বানানো</span>
+    <h1 class="mb-3 text-5xl font-bold leading-tight tracking-tight">সমিতি ও এনজিওর সম্পূর্ণ হিসাব, এক জায়গায়</h1>
+    <p class="mb-4 text-xl leading-relaxed text-foreground">সদস্য, সঞ্চয়, লোন ও কিস্তি আদায়, ডিপিএস, এফডিআর, দৈনিক কালেকশন আর পূর্ণাঙ্গ হিসাব — সহজ বাংলায়, মোবাইল থেকেই।</p>
+    <div class="flex flex-wrap gap-2">
+      <a href="https://samityhisab.com/signup" class="inline-flex items-center justify-center rounded-lg bg-primary px-4 py-3 text-lg font-medium text-primary-foreground">৭ দিন ফ্রি ব্যবহার করুন</a>
+      <a href="#pricing" class="inline-flex items-center justify-center rounded-lg border border-primary bg-background px-4 py-3 text-lg font-medium text-foreground">প্যাকেজ দেখুন</a>
+      <a href="https://play.google.com/store/apps/details?id=com.samityhisab.app" target="_blank" class="inline-flex items-center gap-2 rounded-lg bg-foreground px-4 py-2 text-background">
+        <iconify-icon icon="lucide:play" class="text-2xl"></iconify-icon>
+        <span class="text-left leading-none">
+          <small class="mb-1 block text-xs opacity-75">অ্যাপ নামান</small>
+          <span class="text-lg">Google Play</span>
+        </span>
+      </a>
+    </div>
+    <div class="mt-4 rounded-xl border border-dashed border-border bg-muted p-4">
+      <div class="mb-2 font-semibold">🧪 ডেমো দেখুন — কোনো রেজিস্ট্রেশন লাগবে না</div>
+      <div class="flex flex-wrap gap-2">
+        <a href="https://demo.samityhisab.com/login" class="inline-flex items-center justify-center rounded-lg bg-primary px-4 py-2 font-medium text-primary-foreground">🔑 ডেমো দেখুন</a>
+      </div>
+    </div>
+  </div>
+</section>
+<section class="bg-background text-primary-foreground h-[643px] overflow-hidden">
+  <div class="mx-auto w-full max-w-[1320px] px-3">
+    <div class="mb-4 h-[101px] text-center">
+      <h2 class="inline-block text-[28px] font-semibold leading-[34px] text-foreground">সমিতির সঞ্চয়, ঋণ ও কিস্তির হিসাব এক জায়গায়</h2>
+      <div class="mx-auto mt-1 h-[3px] w-14 rounded-full bg-primary"></div>
+      <p class="mt-6 text-base text-foreground">সমিতি ও ক্ষুদ্রঋণ প্রতিষ্ঠানের বাস্তব কাজকর্ম মাথায় রেখে তৈরি</p>
+    </div>
+
+    <div class="grid grid-cols-3 gap-4">
+      <div class="min-w-0">
+        <div class="h-full rounded-xl border border-border bg-card p-6">
+          <div class="mb-4 flex size-12 items-center justify-center rounded-xl bg-muted text-2xl">👥</div>
+          <div class="mb-1 font-semibold">সদস্য ও হিসাব নম্বর</div>
+          <div class="text-sm leading-5 text-card-foreground">এক হিসাব নম্বরেই সদস্যের সঞ্চয়, লোন, ডিপিএস ও এফডিআর — সব এক পাতায়।</div>
+        </div>
+      </div>
+      <div class="min-w-0">
+        <div class="h-full rounded-xl border border-border bg-card p-6">
+          <div class="mb-4 flex size-12 items-center justify-center rounded-xl bg-muted text-2xl">💰</div>
+          <div class="mb-1 font-semibold">সঞ্চয়</div>
+          <div class="text-sm leading-5 text-card-foreground">সাধারণ ও স্পেশাল সঞ্চয়, জমা-উত্তোলন, মুনাফা ও পাসবই।</div>
+        </div>
+      </div>
+      <div class="min-w-0">
+        <div class="h-full rounded-xl border border-border bg-card p-6">
+          <div class="mb-4 flex size-12 items-center justify-center rounded-xl bg-muted text-2xl">🤝</div>
+          <div class="mb-1 font-semibold">লোন ও কিস্তি</div>
+          <div class="text-sm leading-5 text-card-foreground">সাধারণ, সিসি ও স্পেশাল লোন; কিস্তির তালিকা, জরিমানা ও রি-ওপেন।</div>
+        </div>
+      </div>
+      <div class="min-w-0">
+        <div class="h-full rounded-xl border border-border bg-card p-6">
+          <div class="mb-4 flex size-12 items-center justify-center rounded-xl bg-muted text-2xl">📋</div>
+          <div class="mb-1 font-semibold">দৈনিক কালেকশন</div>
+          <div class="text-sm leading-5 text-card-foreground">এলাকা ও দল ধরে এক পাতায় সবার কিস্তি ও সঞ্চয় আদায়।</div>
+        </div>
+      </div>
+      <div class="min-w-0">
+        <div class="h-full rounded-xl border border-border bg-card p-6">
+          <div class="mb-4 flex size-12 items-center justify-center rounded-xl bg-muted text-2xl">🏦</div>
+          <div class="mb-1 font-semibold">ডিপিএস ও এফডিআর</div>
+          <div class="text-sm leading-5 text-card-foreground">মাসিক জমা, মেয়াদ, মুনাফা ও মেয়াদপূর্তির হিসাব।</div>
+        </div>
+      </div>
+      <div class="min-w-0">
+        <div class="h-full rounded-xl border border-border bg-card p-6">
+          <div class="mb-4 flex size-12 items-center justify-center rounded-xl bg-muted text-2xl">📒</div>
+          <div class="mb-1 font-semibold">পূর্ণাঙ্গ হিসাব</div>
+          <div class="text-sm leading-5 text-card-foreground">ডাবল-এন্ট্রি লেজার, ক্যাশবুক, রেওয়ামিল, আয়-ব্যয় ও স্থিতিপত্র।</div>
+        </div>
+      </div>
+      <div class="min-w-0">
+        <div class="h-full rounded-xl border border-border bg-card p-6">
+          <div class="mb-4 flex size-12 items-center justify-center rounded-xl bg-muted text-2xl">🏢</div>
+          <div class="mb-1 font-semibold">একাধিক শাখা</div>
+          <div class="text-sm leading-5 text-card-foreground">সব শাখা এক জায়গায়, প্রতিটি শাখার সদস্য ও হিসাব আলাদা।</div>
+        </div>
+      </div>
+      <div class="min-w-0">
+        <div class="h-full rounded-xl border border-border bg-card p-6">
+          <div class="mb-4 flex size-12 items-center justify-center rounded-xl bg-muted text-2xl">🔐</div>
+          <div class="mb-1 font-semibold">নিরাপত্তা ও অনুমতি</div>
+          <div class="text-sm leading-5 text-card-foreground">কে কী দেখবে ও করবে তা ঠিক করা যায়; প্রতিটি পরিবর্তনের রেকর্ড থাকে।</div>
+        </div>
+      </div>
+      <div class="min-w-0">
+        <div class="h-full rounded-xl border border-border bg-card p-6">
+          <div class="mb-4 flex size-12 items-center justify-center rounded-xl bg-muted text-2xl">✉️</div>
+          <div class="mb-1 font-semibold">SMS</div>
+          <div class="text-sm leading-5 text-card-foreground">জমা, উত্তোলন, লোন ও কিস্তির SMS সদস্যের মোবাইলে।</div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+<section id="devices" class="bg-background py-14 text-primary-foreground">
+  <div class="mx-auto max-w-[1320px] px-5">
+    <div class="text-center">
+      <span class="text-sm font-semibold text-foreground">সব প্ল্যাটফর্মে</span>
+    </div>
+
+    <div class="mb-7 text-center">
+      <h2 class="relative inline-block pb-3 text-3xl font-bold text-foreground after:absolute after:bottom-0 after:left-1/2 after:h-0.5 after:w-14 after:-translate-x-1/2 after:rounded-full after:bg-primary">
+        মাঠে বসেই মোবাইলে কিস্তি আদায়
+      </h2>
+      <p class="mt-3 text-base text-foreground">অফিসে কম্পিউটার, মাঠে মাঠকর্মীর মোবাইল — সবাই একই তথ্য দেখে।</p>
+    </div>
+
+    <div class="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-4">
+      <div class="rounded-xl bg-card p-5 text-card-foreground shadow-sm">
+        <div class="mb-3 flex h-12 w-12 items-center justify-center rounded-xl bg-muted text-2xl">🖥️</div>
+        <div class="mb-1 text-base font-semibold">অফিসের কম্পিউটারে</div>
+        <div class="mb-2 text-sm leading-6 text-card-foreground">কম্পিউটার বা ল্যাপটপের যেকোনো ব্রাউজারে চলে, কিছু ইনস্টল করতে হয় না।</div>
+        <ul class="space-y-2 text-sm">
+          <li class="flex items-center gap-2"><iconify-icon icon="lucide:check" class="text-primary"></iconify-icon><span>সব রিপোর্ট প্রিন্ট ও PDF</span></li>
+          <li class="flex items-center gap-2"><iconify-icon icon="lucide:check" class="text-primary"></iconify-icon><span>Excel-এ নামানো যায়</span></li>
+          <li class="flex items-center gap-2"><iconify-icon icon="lucide:check" class="text-primary"></iconify-icon><span>বাংলা ও ইংরেজি</span></li>
+        </ul>
+      </div>
+
+      <div class="rounded-xl bg-card p-5 text-card-foreground shadow-sm">
+        <div class="mb-3 flex h-12 w-12 items-center justify-center rounded-xl bg-muted text-2xl">📱</div>
+        <div class="mb-1 text-base font-semibold">মাঠে মোবাইল থেকে</div>
+        <div class="mb-2 text-sm leading-6 text-card-foreground">মাঠকর্মী নিজের ফোনের ব্রাউজার থেকেই কিস্তি ও সঞ্চয় আদায় লিখতে পারেন।</div>
+        <ul class="space-y-2 text-sm">
+          <li class="flex items-center gap-2"><iconify-icon icon="lucide:check" class="text-primary"></iconify-icon><span>এলাকা ও দল ধরে আদায়</span></li>
+          <li class="flex items-center gap-2"><iconify-icon icon="lucide:check" class="text-primary"></iconify-icon><span>কম দামের ফোনেও চলে</span></li>
+          <li class="flex items-center gap-2"><iconify-icon icon="lucide:check" class="text-primary"></iconify-icon><span>আলাদা লগইন ও অনুমতি</span></li>
+        </ul>
+      </div>
+
+      <div class="rounded-xl bg-card p-5 text-card-foreground shadow-sm">
+        <div class="mb-3 flex h-12 w-12 items-center justify-center rounded-xl bg-muted text-2xl">👤</div>
+        <div class="mb-1 text-base font-semibold">সদস্যের নিজের প্যানেল</div>
+        <div class="mb-2 text-sm leading-6 text-card-foreground">সদস্য নিজের হিসাব নম্বর দিয়ে লগইন করে নিজের সঞ্চয়, লোন ও জমা দেখতে পারেন।</div>
+        <ul class="space-y-2 text-sm">
+          <li class="flex items-center gap-2"><iconify-icon icon="lucide:check" class="text-primary"></iconify-icon><span>সঞ্চয় ও লোনের জের</span></li>
+          <li class="flex items-center gap-2"><iconify-icon icon="lucide:check" class="text-primary"></iconify-icon><span>প্রতিষ্ঠানের নোটিশ</span></li>
+          <li class="flex items-center gap-2"><iconify-icon icon="lucide:check" class="text-primary"></iconify-icon><span>প্রতিষ্ঠান চাইলে চালু/বন্ধ</span></li>
+        </ul>
+      </div>
+
+      <div class="rounded-xl bg-card p-5 text-card-foreground shadow-sm">
+        <div class="mb-3 flex h-12 w-12 items-center justify-center rounded-xl bg-muted text-2xl">🧑‍💼</div>
+        <div class="mb-1 text-base font-semibold">পরিচালক যেখানেই থাকুন</div>
+        <div class="mb-2 text-sm leading-6 text-card-foreground">মালিক বা পরিচালক ঘরে বা বাইরে থেকে আজকের আদায়, খরচ ও নগদ দেখে নিতে পারেন।</div>
+        <ul class="space-y-2 text-sm">
+          <li class="flex items-center gap-2"><iconify-icon icon="lucide:check" class="text-primary"></iconify-icon><span>আজকের হিসাব এক নজরে</span></li>
+          <li class="flex items-center gap-2"><iconify-icon icon="lucide:check" class="text-primary"></iconify-icon><span>কে কী করল তার রেকর্ড</span></li>
+          <li class="flex items-center gap-2"><iconify-icon icon="lucide:check" class="text-primary"></iconify-icon><span>সব শাখা এক জায়গায়</span></li>
+        </ul>
+      </div>
+    </div>
+  </div>
+</section>
+<section class="bg-background text-primary-foreground text-center py-0"><span class="text-foreground">সম্পূর্ণ সমাধান</span></section>
+<section class="h-[93px] bg-background text-primary-foreground">
+  <div class="mb-4 text-center">
+    <h2 class="relative m-0 inline-block text-[28px] font-bold leading-[34px] text-foreground after:absolute after:-bottom-2 after:left-1/2 after:h-[3px] after:w-10 after:-translate-x-1/2 after:bg-primary">সদস্য থেকে ক্যাশবুক পর্যন্ত প্রতিটি মডিউল</h2>
+    <p class="m-0 mt-9 text-base leading-6 text-foreground">বাম পাশের তালিকা থেকে যেকোনো মডিউলে সরাসরি যান।</p>
+  </div>
+</section>
+<article id="mod-members" class="h-48 w-full rounded-2xl border border-border bg-background px-6 py-6 text-primary-foreground">
+  <div class="mb-3 flex items-center gap-3">
+    <div class="flex size-14 shrink-0 items-center justify-center rounded-xl bg-muted text-3xl">👥</div>
+    <div>
+      <div class="text-sm font-semibold text-foreground">মডিউল ১</div>
+      <h3 class="m-0 text-lg font-bold leading-tight">সদস্য ব্যবস্থাপনা</h3>
+      <div class="text-sm text-foreground">এক হিসাব নম্বরে সব</div>
+    </div>
+  </div>
+  <ul class="m-0 grid list-none grid-cols-2 gap-x-8 gap-y-2 p-0 text-base leading-5">
+    <li class="flex items-start gap-2"><iconify-icon class="mt-0.5 text-primary" icon="lucide:check" width="16"></iconify-icon><span>সদস্য ভর্তি: ছবি, NID, ঠিকানা ও নমিনির তথ্য</span></li>
+    <li class="flex items-start gap-2"><iconify-icon class="mt-0.5 text-primary" icon="lucide:check" width="16"></iconify-icon><span>শাখা → এলাকা → দল অনুযায়ী সাজানো</span></li>
+    <li class="flex items-start gap-2"><iconify-icon class="mt-0.5 text-primary" icon="lucide:check" width="16"></iconify-icon><span>এক হিসাব নম্বরের নিচে সঞ্চয়, লোন, ডিপিএস ও এফডিআর</span></li>
+    <li class="flex items-start gap-2"><iconify-icon class="mt-0.5 text-primary" icon="lucide:check" width="16"></iconify-icon><span>ভর্তি ফি ও অন্যান্য চার্জ খাত ধরে আদায়</span></li>
+  </ul>
+</article>
+<section id="mod-savings" class="h-48 w-full rounded-2xl border border-border bg-background px-7 py-6 text-primary-foreground">
+  <div class="flex items-center gap-3">
+    <div class="flex size-13 shrink-0 items-center justify-center rounded-xl bg-muted text-2xl">💰</div>
+    <div>
+      <div class="text-sm font-semibold text-foreground">মডিউল ২</div>
+      <h3 class="text-lg font-bold leading-tight">সঞ্চয়</h3>
+      <div class="text-sm text-foreground">সাধারণ ও স্পেশাল</div>
+    </div>
+  </div>
+  <ul class="mt-5 grid grid-cols-2 gap-x-10 gap-y-2 text-base">
+    <li class="flex items-center gap-2"><iconify-icon icon="lucide:check" class="text-primary"></iconify-icon><span>জমা ও উত্তোলন, প্রতিটির রসিদ</span></li>
+    <li class="flex items-center gap-2"><iconify-icon icon="lucide:check" class="text-primary"></iconify-icon><span>সদস্যের পূর্ণ লেনদেনের বিবরণী</span></li>
+    <li class="flex items-center gap-2"><iconify-icon icon="lucide:check" class="text-primary"></iconify-icon><span>মুনাফা হিসাব ও বণ্টন</span></li>
+  </ul>
+</section>
+<article id="mod-loans" class="w-full rounded-2xl border border-border bg-background px-6 py-6 text-primary-foreground">
+  <div class="mb-4 flex items-center gap-3">
+    <div class="flex size-14 items-center justify-center rounded-xl bg-muted text-2xl">🤝</div>
+    <div>
+      <div class="text-sm font-semibold text-foreground">মডিউল ৩</div>
+      <h3 class="m-0 text-xl font-bold leading-tight">লোন ও কিস্তি</h3>
+      <div class="text-sm text-foreground">সহজ, কিন্তু পূর্ণাঙ্গ</div>
+    </div>
+  </div>
+  <ul class="m-0 grid list-none grid-cols-2 gap-x-6 gap-y-2 p-0 text-base leading-6">
+    <li class="flex items-start gap-2"><iconify-icon class="mt-1 shrink-0 text-primary" icon="lucide:check"></iconify-icon><span>সাধারণ লোন, সিসি লোন ও স্পেশাল লোন</span></li>
+    <li class="flex items-start gap-2"><iconify-icon class="mt-1 shrink-0 text-primary" icon="lucide:check"></iconify-icon><span>কিস্তির তালিকা স্বয়ংক্রিয়ভাবে তৈরি</span></li>
+    <li class="flex items-start gap-2"><iconify-icon class="mt-1 shrink-0 text-primary" icon="lucide:check"></iconify-icon><span>জরিমানা: স্বয়ংক্রিয় বা হাতে, কারণসহ মাফ</span></li>
+    <li class="flex items-start gap-2"><iconify-icon class="mt-1 shrink-0 text-primary" icon="lucide:check"></iconify-icon><span>মেয়াদের আগে রি-ওপেন (পুরোনো লোন সমন্বয় করে নতুন লোন)</span></li>
+    <li class="flex items-start gap-2"><iconify-icon class="mt-1 shrink-0 text-primary" icon="lucide:check"></iconify-icon><span>লোনের চার্জ: লোন থেকে কেটে বা নগদে</span></li>
+  </ul>
+</article>
+<section class="h-48 box-border rounded-xl border border-border bg-background px-7 py-7 text-primary-foreground">
+  <div class="flex items-center gap-3 mb-3">
+    <div class="flex size-13 shrink-0 items-center justify-center rounded-xl bg-muted text-2xl" aria-hidden="true">📋</div>
+    <div>
+      <div class="text-sm font-semibold leading-5 text-foreground">মডিউল ৪</div>
+      <h3 class="text-xl font-bold leading-6">দৈনিক কালেকশন</h3>
+      <div class="text-sm leading-5 text-foreground">এক পাতায় পুরো দলের আদায়</div>
+    </div>
+  </div>
+  <ul class="grid grid-cols-1 gap-y-2 md:grid-cols-2">
+    <li class="flex items-center gap-3 text-sm leading-6">
+      <iconify-icon icon="lucide:check" class="shrink-0 text-primary"></iconify-icon>
+      <span>এলাকা ও দল বেছে সবার পাওনা আগে থেকে বসানো</span>
+    </li>
+    <li class="flex items-center gap-3 text-sm leading-6">
+      <iconify-icon icon="lucide:check" class="shrink-0 text-primary"></iconify-icon>
+      <span>হিসাব নম্বর দিয়ে এক সদস্যের সব আদায় একসাথে</span>
+    </li>
+    <li class="flex items-center gap-3 text-sm leading-6">
+      <iconify-icon icon="lucide:check" class="shrink-0 text-primary"></iconify-icon>
+      <span>কালেকশন শীট প্রিন্ট</span>
+    </li>
+  </ul>
+</section>
+<section id="mod-deposits" class="h-48 w-full rounded-2xl border border-border bg-background px-6 py-6 text-primary-foreground">
+  <div class="flex items-center gap-3">
+    <div class="flex size-14 shrink-0 items-center justify-center rounded-xl bg-muted text-3xl">🏦</div>
+    <div>
+      <div class="text-sm font-semibold leading-4 text-foreground">মডিউল ৫</div>
+      <h3 class="text-xl font-bold leading-6">ডিপিএস, এফডিআর ও শেয়ার</h3>
+      <div class="text-sm leading-5 text-foreground">মেয়াদি জমার হিসাব</div>
+    </div>
+  </div>
+  <ul class="mt-4 grid grid-cols-2">
+    <li class="flex items-center gap-2 text-base leading-8"><iconify-icon icon="lucide:check" class="text-primary"></iconify-icon><span>মাসিক ডিপিএস জমা ও বকেয়া</span></li>
+    <li class="flex items-center gap-2 text-base leading-8"><iconify-icon icon="lucide:check" class="text-primary"></iconify-icon><span>এফডিআর: মেয়াদ, মুনাফা ও মেয়াদপূর্তি</span></li>
+    <li class="flex items-center gap-2 text-base leading-8"><iconify-icon icon="lucide:check" class="text-primary"></iconify-icon><span>সমবায় সমিতির শেয়ার হিসাব</span></li>
+  </ul>
+</section>
+<article id="mod-accounts" class="mx-auto w-full max-w-5xl rounded-2xl border border-border bg-background px-6 py-6 text-primary-foreground">
+  <div class="mb-3 flex items-center gap-3">
+    <div class="flex size-14 shrink-0 items-center justify-center rounded-xl bg-muted text-3xl">📒</div>
+    <div>
+      <div class="text-sm font-semibold text-foreground">মডিউল ৬</div>
+      <h3 class="text-xl font-bold leading-tight">হিসাব-নিকাশ</h3>
+      <div class="text-sm text-foreground">ডাবল-এন্ট্রি, তাই হিসাব মিলবেই</div>
+    </div>
+  </div>
+  <ul class="grid grid-cols-2 gap-x-8 gap-y-2 text-base leading-6">
+    <li class="flex gap-3">
+      <span class="text-foreground">✓</span>
+      <span>প্রতিটি লেনদেন স্বয়ংক্রিয়ভাবে লেজারে যায়</span>
+    </li>
+    <li class="flex gap-3">
+      <span class="text-foreground">✓</span>
+      <span>ক্যাশবুক, খতিয়ান, রেওয়ামিল, আয়-ব্যয় ও স্থিতিপত্র</span>
+    </li>
+    <li class="flex gap-3">
+      <span class="text-foreground">✓</span>
+      <span>আয়-ব্যয়ের ভাউচার</span>
+    </li>
+    <li class="flex gap-3">
+      <span class="text-foreground">✓</span>
+      <span>ভুল লেনদেন মুছলে উল্টো এন্ট্রি হয়, রেকর্ড থেকে যায়</span>
+    </li>
+  </ul>
+</article>
+<section class="h-[501px] bg-accent text-primary-foreground">
+  <div class="mx-auto h-full max-w-[1320px] px-3">
+    <div class="mb-6 text-center">
+      <span class="inline-flex rounded-full bg-muted px-3 py-1 text-xs font-medium text-primary-foreground">নিরাপত্তা ও নির্ভরযোগ্যতা</span>
+      <h2 class="mt-2 mb-2 text-2xl font-bold leading-tight text-primary-foreground">সদস্যদের টাকার হিসাব নিরাপদ ও স্বচ্ছ</h2>
+      <p class="text-base text-primary-foreground">কম্পিউটার নষ্ট হলেও তথ্য হারাবে না, আর ভুল হাতে যাবে না।</p>
+    </div>
+
+    <div class="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
+      <div class="h-[181px] rounded-2xl border border-border bg-card p-5">
+        <div class="mb-3 flex h-12 w-12 items-center justify-center rounded-xl bg-muted text-2xl">💾</div>
+        <div class="mb-1 font-semibold text-primary-foreground">স্বয়ংক্রিয় ব্যাকআপ</div>
+        <div class="text-sm leading-6 text-card-foreground">প্রতিদিন ডাটার ব্যাকআপ হয়। কম্পিউটার নষ্ট হলেও তথ্য হারায় না।</div>
+      </div>
+
+      <div class="h-[181px] rounded-2xl border border-border bg-card p-5">
+        <div class="mb-3 flex h-12 w-12 items-center justify-center rounded-xl bg-muted text-2xl">🔒</div>
+        <div class="mb-1 font-semibold text-primary-foreground">সুরক্ষিত সংযোগ (SSL)</div>
+        <div class="text-sm leading-6 text-card-foreground">সব তথ্য এনক্রিপ্টেড পথে আসা-যাওয়া করে, আর প্রতিটি প্রতিষ্ঠানের তথ্য সম্পূর্ণ আলাদা থাকে।</div>
+      </div>
+
+      <div class="h-[181px] rounded-2xl border border-border bg-card p-5">
+        <div class="mb-3 flex h-12 w-12 items-center justify-center rounded-xl bg-muted text-2xl">👤</div>
+        <div class="mb-1 font-semibold text-primary-foreground">রোল-ভিত্তিক অনুমতি</div>
+        <div class="text-sm leading-6 text-card-foreground">কে কোন পাতা দেখবে আর কোন কাজ করবে, তা প্রতিষ্ঠান প্রধান ঠিক করেন।</div>
+      </div>
+
+      <div class="h-[179px] rounded-2xl border border-border bg-card p-5">
+        <div class="mb-3 flex h-12 w-12 items-center justify-center rounded-xl bg-muted text-2xl">🧾</div>
+        <div class="mb-1 font-semibold text-primary-foreground">প্রতিটি কাজের রেকর্ড</div>
+        <div class="text-sm leading-6 text-card-foreground">কে কখন কী যোগ, বদল বা বাতিল করেছে তা অডিট লগে থাকে। লেনদেন মুছতে কারণ লিখতে হয়।</div>
+      </div>
+
+      <div class="h-[179px] rounded-2xl border border-border bg-card p-5">
+        <div class="mb-3 flex h-12 w-12 items-center justify-center rounded-xl bg-muted text-2xl">⚖️</div>
+        <div class="mb-1 font-semibold text-primary-foreground">হিসাব সবসময় মেলে</div>
+        <div class="text-sm leading-6 text-card-foreground">ডাবল-এন্ট্রি পদ্ধতিতে প্রতিটি লেনদেনের ডেবিট ও ক্রেডিট সমান না হলে সেটি সংরক্ষণই হয় না।</div>
+      </div>
+
+      <div class="h-[179px] rounded-2xl border border-border bg-card p-5">
+        <div class="mb-3 flex h-12 w-12 items-center justify-center rounded-xl bg-muted text-2xl">🤝</div>
+        <div class="mb-1 font-semibold text-primary-foreground">বাংলায় সহায়তা</div>
+        <div class="text-sm leading-6 text-card-foreground">বাংলায় লেখা নির্দেশিকা, আর ফোন ও হোয়াটসঅ্যাপে সহায়তা।</div>
+      </div>
+    </div>
+  </div>
+</section>
+<section class="bg-background py-14 text-primary-foreground">
+  <div class="mx-auto max-w-[1320px] px-4">
+    <div class="mb-12 text-center">
+      <h2 class="inline-block border-b-4 border-primary pb-3 text-2xl font-bold leading-tight text-foreground">
+        খাতা থেকে সফটওয়্যারে আসার ৩ ধাপ
+      </h2>
+    </div>
+    <div class="grid grid-cols-1 gap-8 text-center md:grid-cols-3">
+      <div class="flex flex-col items-center">
+        <span class="mb-2 flex size-9 items-center justify-center rounded-full bg-primary text-base font-semibold text-primary-foreground">১</span>
+        <div class="font-semibold">রেজিস্ট্রেশন</div>
+        <div class="text-sm text-foreground">প্রতিষ্ঠানের নাম, ঠিকানার কোড ও প্রতিষ্ঠান প্রধান সাহেবের মোবাইল দিয়ে ফর্ম পূরণ করুন।</div>
+      </div>
+      <div class="flex flex-col items-center">
+        <span class="mb-2 flex size-9 items-center justify-center rounded-full bg-primary text-base font-semibold text-primary-foreground">২</span>
+        <div class="font-semibold">প্যাকেজ বাছাই</div>
+        <div class="text-sm text-foreground">সদস্য সংখ্যা অনুযায়ী প্যাকেজ বেছে মাসিক বা বার্ষিক টাকা দিন (বিকাশ/নগদ/কার্ড), অথবা ফ্রি ট্রায়াল নিন।</div>
+      </div>
+      <div class="flex flex-col items-center">
+        <span class="mb-2 flex size-9 items-center justify-center rounded-full bg-primary text-base font-semibold text-primary-foreground">৩</span>
+        <div class="font-semibold">কাজ শুরু</div>
+        <div class="text-sm text-foreground">সাথে সাথে সফটওয়্যার চালু; মোবাইল নম্বর ও পাসওয়ার্ড দিয়ে লগইন করে সদস্য ও হিসাব যোগ করা শুরু করুন।</div>
+      </div>
+    </div>
+  </div>
+</section>
+<section class="bg-background text-primary-foreground text-center">
+  <h2 class="inline-block text-2xl font-bold leading-8 after:mx-auto after:mt-2 after:block after:h-0.5 after:w-9 after:bg-primary">সমিতি সফটওয়্যারের দাম</h2>
+  <p class="mt-7 text-base leading-6 text-foreground">সবাই সব ফিচার পায় — দাম শুধু সদস্য সংখ্যা অনুযায়ী। বার্ষিক নিলে দুই মাস ফ্রি, কোনো সেটআপ চার্জ নেই।</p>
+</section>
+<section class="h-80 bg-background text-primary-foreground">
+  <div class="flex h-full flex-col items-center justify-center rounded-2xl border border-border bg-primary px-6 py-9 text-center">
+    <div class="rounded-xl bg-muted px-8 py-2 text-3xl font-bold leading-tight text-muted-foreground">🎁 ৭ দিন ফ্রি</div>
+    <div class="mt-4 text-4xl font-bold leading-tight">প্রথম ৭ দিন সম্পূর্ণ ফ্রি ব্যবহার করুন</div>
+    <div class="mt-4 text-base leading-relaxed text-primary-foreground">কোনো টাকা বা পেমেন্ট লাগবে না, সব ফিচার চালু থাকবে। পছন্দ হলে মেয়াদ শেষে নিচের যেকোনো প্যাকেজ নিন।</div>
+    <a href="https://samityhisab.com/signup" class="mt-6 rounded-lg bg-muted px-14 py-3 text-lg font-bold text-muted-foreground">এখনই ফ্রি শুরু করুন</a>
+  </div>
+</section>
+<section class="h-56 rounded-2xl border-2 border-primary bg-background px-7 py-6 text-primary-foreground">
+  <div class="text-xl font-bold leading-6">✅ প্রতিটা প্যাকেজে যা যা আছে</div>
+  <ul class="mt-2 columns-3 gap-16 list-disc pl-4 text-sm leading-5">
+    <li>সদস্য ভর্তি, ছবি ও পাসবই</li>
+    <li>সাধারণ ও বিশেষ সঞ্চয়</li>
+    <li>সাধারণ লোন (দৈনিক, সাপ্তাহিক, মাসিক)</li>
+    <li>সিসি লোন ও স্পেশাল লোন</li>
+    <li>ডিপিএস ও এফডিআর</li>
+    <li>শেয়ার ও লভ্যাংশ</li>
+    <li>দৈনিক কালেকশন শিট</li>
+    <li>রসিদ প্রিন্ট (A4, A5, থার্মাল)</li>
+    <li>ক্যাশবুক, খতিয়ান, রেওয়ামিল</li>
+    <li>আয়-ব্যয় ও স্থিতিপত্র</li>
+    <li>MRA ও সমবায় রিপোর্ট</li>
+    <li>Excel-এ নামানো</li>
+    <li>কর্মীদের বেতন, অগ্রিম ও পিএফ</li>
+    <li>সদস্যকে SMS (SMS আলাদা কিনতে হয়)</li>
+    <li>সদস্যের নিজের প্যানেল</li>
+    <li>ইউজার, রোল ও অনুমতি</li>
+    <li>কে কী করল তার রেকর্ড</li>
+    <li>ছুটির দিন ও নোটিশ</li>
+  </ul>
+</section>
+<section class="w-full bg-background text-primary-foreground">
+  <table class="w-full table-fixed border-collapse text-center">
+    <thead class="bg-muted">
+      <tr class="h-[41px] border-b border-border">
+        <th scope="col" class="w-1/2 px-2 text-left text-base font-semibold">সদস্য সংখ্যা</th>
+        <th scope="col" class="w-1/2 px-2 text-center text-base font-semibold">সব ফিচারসহ</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr class="h-[98px] border-b border-border">
+        <td class="px-2 text-left text-base font-semibold">১০০ জন পর্যন্ত</td>
+        <td class="px-2 text-center align-middle">
+          <div class="text-base font-bold text-foreground">৳৩০০<span class="text-sm font-normal text-foreground">/মাস</span></div>
+          <div class="text-sm text-foreground">৳৩,০০০/বছর</div>
+          <a href="https://samityhisab.com/signup?plan=1" class="mt-1 inline-flex h-8 items-center rounded border border-primary px-2 text-sm font-medium text-foreground">বাছাই করুন</a>
+        </td>
+      </tr>
+      <tr class="h-[98px] border-b border-border">
+        <td class="px-2 text-left text-base font-semibold">২০০ জন পর্যন্ত</td>
+        <td class="px-2 text-center align-middle">
+          <div class="text-base font-bold text-foreground">৳৪৫০<span class="text-sm font-normal text-foreground">/মাস</span></div>
+          <div class="text-sm text-foreground">৳৪,৫০০/বছর</div>
+          <a href="https://samityhisab.com/signup?plan=2" class="mt-1 inline-flex h-8 items-center rounded border border-primary px-2 text-sm font-medium text-foreground">বাছাই করুন</a>
+        </td>
+      </tr>
+      <tr class="h-[98px] border-b border-border">
+        <td class="px-2 text-left text-base font-semibold">৩০০ জন পর্যন্ত</td>
+        <td class="px-2 text-center align-middle">
+          <div class="text-base font-bold text-foreground">৳৫৫০<span class="text-sm font-normal text-foreground">/মাস</span></div>
+          <div class="text-sm text-foreground">৳৫,৫০০/বছর</div>
+          <a href="https://samityhisab.com/signup?plan=3" class="mt-1 inline-flex h-8 items-center rounded border border-primary px-2 text-sm font-medium text-foreground">বাছাই করুন</a>
+        </td>
+      </tr>
+      <tr class="h-[98px] border-b border-border">
+        <td class="px-2 text-left text-base font-semibold">৪০০ জন পর্যন্ত</td>
+        <td class="px-2 text-center align-middle">
+          <div class="text-base font-bold text-foreground">৳৬৫০<span class="text-sm font-normal text-foreground">/মাস</span></div>
+          <div class="text-sm text-foreground">৳৬,৫০০/বছর</div>
+          <a href="https://samityhisab.com/signup?plan=4" class="mt-1 inline-flex h-8 items-center rounded border border-primary px-2 text-sm font-medium text-foreground">বাছাই করুন</a>
+        </td>
+      </tr>
+      <tr class="h-[98px] border-b border-border">
+        <td class="px-2 text-left text-base font-semibold">৫০০ জন পর্যন্ত</td>
+        <td class="px-2 text-center align-middle">
+          <div class="text-base font-bold text-foreground">৳৭০০<span class="text-sm font-normal text-foreground">/মাস</span></div>
+          <div class="text-sm text-foreground">৳৭,০০০/বছর</div>
+          <a href="https://samityhisab.com/signup?plan=5" class="mt-1 inline-flex h-8 items-center rounded border border-primary px-2 text-sm font-medium text-foreground">বাছাই করুন</a>
+        </td>
+      </tr>
+      <tr class="h-[98px] border-b border-border">
+        <td class="px-2 text-left text-base font-semibold">৭০০ জন পর্যন্ত</td>
+        <td class="px-2 text-center align-middle">
+          <div class="text-base font-bold text-foreground">৳৮০০<span class="text-sm font-normal text-foreground">/মাস</span></div>
+          <div class="text-sm text-foreground">৳৮,০০০/বছর</div>
+          <a href="https://samityhisab.com/signup?plan=6" class="mt-1 inline-flex h-8 items-center rounded border border-primary px-2 text-sm font-medium text-foreground">বাছাই করুন</a>
+        </td>
+      </tr>
+      <tr class="h-[98px] border-b border-border">
+        <td class="px-2 text-left text-base font-semibold">১০০০ জন পর্যন্ত</td>
+        <td class="px-2 text-center align-middle">
+          <div class="text-base font-bold text-foreground">৳১,০০০<span class="text-sm font-normal text-foreground">/মাস</span></div>
+          <div class="text-sm text-foreground">৳১০,০০০/বছর</div>
+          <a href="https://samityhisab.com/signup?plan=7" class="mt-1 inline-flex h-8 items-center rounded border border-primary px-2 text-sm font-medium text-foreground">বাছাই করুন</a>
+        </td>
+      </tr>
+      <tr class="h-[98px] border-b border-border">
+        <td class="px-2 text-left text-base font-semibold">১৫০০ জন পর্যন্ত</td>
+        <td class="px-2 text-center align-middle">
+          <div class="text-base font-bold text-foreground">৳১,৩০০<span class="text-sm font-normal text-foreground">/মাস</span></div>
+          <div class="text-sm text-foreground">৳১৩,০০০/বছর</div>
+          <a href="https://samityhisab.com/signup?plan=8" class="mt-1 inline-flex h-8 items-center rounded border border-primary px-2 text-sm font-medium text-foreground">বাছাই করুন</a>
+        </td>
+      </tr>
+      <tr class="h-[98px] border-b border-border">
+        <td class="px-2 text-left text-base font-semibold">২০০০ জন পর্যন্ত</td>
+        <td class="px-2 text-center align-middle">
+          <div class="text-base font-bold text-foreground">৳১,৬০০<span class="text-sm font-normal text-foreground">/মাস</span></div>
+          <div class="text-sm text-foreground">৳১৬,০০০/বছর</div>
+          <a href="https://samityhisab.com/signup?plan=9" class="mt-1 inline-flex h-8 items-center rounded border border-primary px-2 text-sm font-medium text-foreground">বাছাই করুন</a>
+        </td>
+      </tr>
+      <tr class="h-[97px] border-b border-border">
+        <td class="px-2 text-left text-base font-semibold">৩০০০ জন পর্যন্ত</td>
+        <td class="px-2 text-center align-middle">
+          <div class="text-base font-bold text-foreground">৳১,৯০০<span class="text-sm font-normal text-foreground">/মাস</span></div>
+          <div class="text-sm text-foreground">৳১৯,০০০/বছর</div>
+          <a href="https://samityhisab.com/signup?plan=10" class="mt-1 inline-flex h-8 items-center rounded border border-primary px-2 text-sm font-medium text-foreground">বাছাই করুন</a>
+        </td>
+      </tr>
+    </tbody>
+  </table>
+</section>
+<section id="faq" class="bg-background text-primary-foreground py-14">
+  <div class="mx-auto max-w-[52rem] px-3">
+    <div class="mb-12 text-center">
+      <h2 class="inline-block text-[28px] font-bold leading-tight text-foreground">সমিতি সফটওয়্যার নিয়ে প্রশ্নোত্তর</h2>
+      <div class="mx-auto mt-3 h-0.5 w-14 rounded-full bg-primary"></div>
+    </div>
+
+    <div class="overflow-hidden rounded-sm border border-border">
+      <div>
+        <h3>
+          <button type="button" class="flex h-12 w-full items-center justify-between bg-muted px-5 text-left text-base font-medium text-primary">
+            <span class="text-foreground">সফটওয়্যারটি কি মোবাইলে চলে?</span>
+            <iconify-icon icon="lucide:chevron-up" class="text-xl"></iconify-icon>
+          </button>
+        </h3>
+        <div class="border-t border-border bg-card">
+          <div class="px-5 py-4 text-sm leading-6">হ্যাঁ। কম দামের অ্যান্ড্রয়েড ফোন থেকেও ব্রাউজারে সব কাজ করা যায়।</div>
+        </div>
+      </div>
+
+      <div class="border-t border-border">
+        <h3>
+          <button type="button" class="flex h-[52px] w-full items-center justify-between bg-card px-5 text-left text-base font-normal">
+            <span>আমাদের তথ্য কি নিরাপদ?</span>
+            <iconify-icon icon="lucide:chevron-down" class="text-xl"></iconify-icon>
+          </button>
+        </h3>
+        <div class="hidden">
+          <div class="px-5 py-4 text-sm leading-6">প্রতিটি প্রতিষ্ঠানের তথ্য আলাদা রাখা হয়, নিয়মিত ব্যাকআপ হয়, আর শুধু অনুমতি পাওয়া ব্যক্তিরাই দেখতে পারেন।</div>
+        </div>
+      </div>
+
+      <div class="border-t border-border">
+        <h3>
+          <button type="button" class="flex h-[52px] w-full items-center justify-between bg-card px-5 text-left text-base font-normal">
+            <span>একাধিক শাখার হিসাব কি আলাদা থাকে?</span>
+            <iconify-icon icon="lucide:chevron-down" class="text-xl"></iconify-icon>
+          </button>
+        </h3>
+        <div class="hidden">
+          <div class="px-5 py-4 text-sm leading-6">হ্যাঁ। প্রতিটি শাখার আদায়, খরচ ও ক্যাশবুক আলাদা, আর প্রতিষ্ঠান প্রধান সব শাখার সম্মিলিত রিপোর্ট দেখতে পারেন।</div>
+        </div>
+      </div>
+
+      <div class="border-t border-border">
+        <h3>
+          <button type="button" class="flex h-[52px] w-full items-center justify-between bg-card px-5 text-left text-base font-normal">
+            <span>মেয়াদ শেষ হলে কী হয়?</span>
+            <iconify-icon icon="lucide:chevron-down" class="text-xl"></iconify-icon>
+          </button>
+        </h3>
+        <div class="hidden">
+          <div class="px-5 py-4 text-sm leading-6">মাসিক প্যাকেজে ৩ দিন ও বার্ষিক প্যাকেজে ৭ দিনের গ্রেস পিরিয়ডের পর শুধু দেখা যায়, কিছু মোছা হয় না। নবায়ন করলেই আবার সব চালু।</div>
+        </div>
+      </div>
+
+      <div class="border-t border-border">
+        <h3>
+          <button type="button" class="flex h-[52px] w-full items-center justify-between bg-card px-5 text-left text-base font-normal">
+            <span>কীভাবে টাকা দেওয়া যায়?</span>
+            <iconify-icon icon="lucide:chevron-down" class="text-xl"></iconify-icon>
+          </button>
+        </h3>
+        <div class="hidden">
+          <div class="px-5 py-4 text-sm leading-6">বিকাশ, নগদ, রকেট, কার্ড বা ব্যাংক — অনলাইনে (SSLCommerz) অথবা সরাসরি।</div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+<section class="bg-accent text-primary-foreground py-14">
+  <div class="mx-auto flex max-w-[1320px] flex-wrap items-center justify-between gap-3 px-3">
+    <div>
+      <h2 class="mb-1 text-2xl font-semibold">আজই আপনার প্রতিষ্ঠান ডিজিটাল করুন</h2>
+      <div class="text-base text-primary-foreground/75">৭ দিন ফ্রি ব্যবহার করে দেখুন, কোনো কার্ড লাগবে না।</div>
+    </div>
+    <a href="https://samityhisab.com/signup" class="rounded-md bg-card px-5 py-3 text-lg font-semibold text-card-foreground">
+      রেজিস্ট্রেশন করুন
+    </a>
+  </div>
+</section>
+<footer id="contact" class="h-[369px] overflow-hidden bg-accent text-primary-foreground">
+  <div class="mx-auto max-w-[1320px] py-12">
+    <div class="flex">
+      <div class="w-3/12 px-3">
+        <h6 class="mb-3 text-base font-semibold leading-none">সমিতি হিসাব<span class="font-normal opacity-75">· Samity Hisab</span></h6>
+        <p class="m-0 text-sm leading-6">সদস্য, সঞ্চয়, লোন ও কিস্তি আদায়, ডিপিএস, এফডিআর, দৈনিক কালেকশন আর পূর্ণাঙ্গ হিসাব — সহজ বাংলায়, মোবাইল থেকেই।</p>
+      </div>
+      <div class="w-2/12 px-3">
+        <h6 class="mb-3 text-base font-semibold leading-none">দরকারি লিংক</h6>
+        <ul class="m-0 list-none p-0 text-sm leading-6">
+          <li class="mb-1"><a href="https://samityhisab.com/#features">ফিচার</a></li>
+          <li class="mb-1"><a href="https://samityhisab.com/#pricing">প্যাকেজ ও দাম</a></li>
+          <li class="mb-1"><a href="https://samityhisab.com/signup">রেজিস্ট্রেশন করুন</a></li>
+          <li class="mb-1"><a href="https://samityhisab.com/login">লগইন</a></li>
+        </ul>
+      </div>
+      <div class="w-2/12 px-3">
+        <h6 class="mb-3 text-base font-semibold leading-none">কোম্পানি</h6>
+        <ul class="m-0 list-none p-0 text-sm leading-6">
+          <li class="mb-1"><a href="https://samityhisab.com/terms-and-conditions">Terms and Conditions</a></li>
+          <li class="mb-1"><a href="https://samityhisab.com/privacy-policy">Privacy Policy</a></li>
+          <li class="mb-1"><a href="https://samityhisab.com/refund-policy">Refund Policy</a></li>
+        </ul>
+      </div>
+      <div class="w-2/12 px-3">
+        <h6 class="mb-3 text-base font-semibold leading-none">সফটওয়্যার</h6>
+        <ul class="m-0 list-none p-0 text-sm leading-6">
+          <li class="mb-1"><a href="https://samityhisab.com/samity-software">সমিতি সফটওয়্যার</a></li>
+          <li class="mb-1"><a href="https://samityhisab.com/ngo-software">এনজিও ও ক্ষুদ্রঋণ সফটওয়্যার</a></li>
+          <li class="mb-1"><a href="https://samityhisab.com/somobay-samity-software">সমবায় সমিতি সফটওয়্যার</a></li>
+          <li class="mb-1"><a href="https://samityhisab.com/kisti-collection-software">কিস্তি আদায় সফটওয়্যার</a></li>
+          <li class="mb-1"><a href="https://samityhisab.com/dps-fdr-software">ডিপিএস ও এফডিআর সফটওয়্যার</a></li>
+          <li class="mb-1"><a href="https://samityhisab.com/samity-app">সমিতির মোবাইল অ্যাপ</a></li>
+          <li class="mb-1"><a href="https://samityhisab.com/blog">ব্লগ</a></li>
+        </ul>
+      </div>
+      <div class="w-3/12 px-3">
+        <h6 class="mb-3 text-base font-semibold leading-none">যোগাযোগ</h6>
+        <div class="text-sm leading-6">
+          <div class="mb-1">📞<a href="tel:01328228266">০১৩২৮২২৮২৬৬</a></div>
+          <div class="mb-1">💬<a href="https://wa.me/8801328228266" target="_blank">WhatsApp</a></div>
+          <div class="mb-1">✉<a href="mailto:noorsoftwareltd@gmail.com">noorsoftwareltd@gmail.com</a></div>
+          <div class="mb-1">📍 48/C/1, Wapda Road, Rampura, Dhaka</div>
+          <div class="mb-1">🔗<a href="https://www.facebook.com/SomityHisabOfficial" target="_blank">Facebook</a></div>
+          <div class="mb-1">🔗<a href="https://www.youtube.com/@NoorSoftware" target="_blank">YouTube</a></div>
+          <div class="mt-2">
+            <a href="https://play.google.com/store/apps/details?id=com.samityhisab.app" target="_blank" class="inline-flex items-center gap-2 bg-muted px-3 py-1.5 text-primary-foreground">
+              <iconify-icon icon="mdi:google-play" class="text-lg"></iconify-icon>
+              <span class="text-left leading-none"><small class="block opacity-75">অ্যাপ নামান</small>Google Play</span>
+            </a>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+  <div class="border-t border-border py-4">
+    <div class="mx-auto max-w-[1320px] px-3 text-sm">© ২০২৬ Noor Software Solutions · সমিতি হিসাব (Samity Hisab). সর্বস্বত্ব সংরক্ষিত।</div>
+  </div>
+</footer>
+</div>
+</body></html>
